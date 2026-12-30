@@ -118,6 +118,7 @@ function main(array $argv): void {
             'kind' => $pkg['kind'],
             'namespace' => $pkg['namespace'],
             'version' => $info['version'],
+            'released' => $info['released'] !== '' ? $info['released'] : null,
             'elements' => count($elements),
         ];
         fwrite(STDERR, sprintf("%-12s %-10s %4d elements\n", $pkg['slug'], $info['version'], count($elements)));
@@ -155,7 +156,7 @@ function main(array $argv): void {
 // ---------------------------------------------------------------------------
 
 /**
- * @return array<string, array{version: string, path: string, dirs: string[]}>
+ * @return array<string, array{version: string, released: string, path: string, dirs: string[]}>
  */
 function readInstalled(string $source): array {
     $file = $source . '/vendor/composer/installed.json';
@@ -180,6 +181,7 @@ function readInstalled(string $source): array {
         }
         $result[$p['name']] = [
             'version' => ltrim((string) $p['version'], 'v'),
+            'released' => substr((string) ($p['time'] ?? ''), 0, 10),
             'path' => $path,
             'dirs' => $dirs,
         ];

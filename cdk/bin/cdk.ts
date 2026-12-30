@@ -26,6 +26,13 @@ const bucket = new s3.Bucket(stack, 'WebsiteBucket', {
   blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
 });
 
+// Serves the prerendered API pages from their folders (see functions/api-rewrite.js).
+const apiRewrite = new cloudfront.Function(stack, 'ApiRewrite', {
+  code: cloudfront.FunctionCode.fromFile({ filePath: path.join(__dirname, '../functions/api-rewrite.js') }),
+  runtime: cloudfront.FunctionRuntime.JS_2_0,
+  comment: 'Rewrites /api/... to the index.html of the page and redirects /api to /api/latest',
+});
+
 const distribution = new cloudfront.Distribution(stack, 'Distribution', {
   domainNames: [DOMAIN],
   certificate,
@@ -33,6 +40,9 @@ const distribution = new cloudfront.Distribution(stack, 'Distribution', {
     origin: origins.S3BucketOrigin.withOriginAccessControl(bucket),
     viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
     cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+    functionAssociations: [
+      { function: apiRewrite, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST },
+    ],
   },
   defaultRootObject: 'index.html',
   errorResponses: [

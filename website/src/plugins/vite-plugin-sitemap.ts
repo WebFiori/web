@@ -109,10 +109,20 @@ ${urls.join('\n')}
 </urlset>
 `
 
+      // sitemap.xml is an index. This plugin writes the pages sitemap, and the API
+      // prerender step (bin/prerender-api.mjs) adds sitemap-api.xml to the index.
       const outDir = path.resolve('dist')
       fs.mkdirSync(outDir, { recursive: true })
-      fs.writeFileSync(path.join(outDir, 'sitemap.xml'), sitemap)
-      console.log(`✓ sitemap.xml generated with ${urls.length} URLs`)
+      fs.writeFileSync(path.join(outDir, 'sitemap-pages.xml'), sitemap)
+      fs.writeFileSync(path.join(outDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>${BASE_URL}/sitemap-pages.xml</loc>
+    <lastmod>${today}</lastmod>
+  </sitemap>
+</sitemapindex>
+`)
+      console.log(`✓ sitemap-pages.xml generated with ${urls.length} URLs`)
     },
   }
 }

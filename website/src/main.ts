@@ -44,4 +44,8 @@ router.afterEach((to) => {
   })
 })
 
-createApp(App).use(vuetify).use(router).mount('#app')
+// Prerendered pages (bin/prerender-api.mjs) carry plain HTML inside #app. Mounting
+// replaces that HTML, and the marker is removed with it so its styles stop applying.
+const container = document.getElementById('app')!
+container.removeAttribute('data-prerendered')
+createApp(App).use(vuetify).use(router).mount(container)

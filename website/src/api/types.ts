@@ -15,6 +15,8 @@ export interface ApiManifestPackage {
   namespace: string
   /** The version Composer resolved for the framework release. */
   version: string
+  /** The release date of that version, `YYYY-MM-DD`. */
+  released: string | null
   elements: number
   coverage: ApiCoverage
 }
