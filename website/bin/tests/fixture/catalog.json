@@ -1,0 +1,5 @@
+[
+  { "slug": "core", "name": "Core", "composer": "acme/core", "repo": "Acme/core", "namespace": "Acme\\Core", "kind": "framework", "group": "Core", "description": "Fixture framework." },
+  { "slug": "fixture", "name": "Fixture", "composer": "acme/fixture", "repo": "Acme/fixture", "namespace": "Acme\\Fixture", "kind": "standard", "group": "Core", "description": "Fixture library." },
+  { "slug": "absent", "name": "Absent", "composer": "acme/absent", "repo": "Acme/absent", "namespace": "Acme\\Absent", "kind": "addon", "group": "Add-on", "description": "Not installed." }
+]

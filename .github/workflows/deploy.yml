@@ -59,6 +59,10 @@ jobs:
             --no-interaction --no-progress --no-scripts --no-plugins
           composer --working-dir=bin install --no-interaction --no-progress --no-scripts --no-plugins
 
+      - name: Test the API build tool
+        working-directory: website
+        run: php bin/tests/run.php
+
       - name: Build the API reference data
         working-directory: website
         run: php -d memory_limit=1G bin/build-api.php --source=.api-source

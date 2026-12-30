@@ -21,6 +21,8 @@
  *   composer --working-dir=.api-source-ai require webfiori/ai
  *   php bin/build-api.php --source=.api-source-ai --only=ai --out=public/api-data/addons/ai
  *
+ * Tests: php bin/tests/run.php (they build the packages of bin/tests/fixture).
+ *
  * Paths are relative to the website folder. Packages of packages.json that are not
  * installed in the source folder are skipped, so add-ons can be installed apart.
  */

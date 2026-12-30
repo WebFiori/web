@@ -1,0 +1,7 @@
+{
+  "packages": [
+    { "name": "acme/core", "version": "3.4.5", "time": "2026-03-04T10:00:00+00:00", "install-path": "../acme/core", "autoload": { "psr-4": { "Acme\\Core\\": "src/" } } },
+    { "name": "acme/fixture", "version": "v1.2.3", "time": "2026-01-02T09:30:00+00:00", "install-path": "../acme/fixture", "autoload": { "psr-4": { "Acme\\Fixture\\": "src/" } } },
+    { "name": "acme/ignored", "version": "9.9.9", "install-path": "../acme/ignored", "autoload": { "psr-4": { "Acme\\Ignored\\": "src/" } } }
+  ]
+}
