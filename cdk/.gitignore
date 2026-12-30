@@ -1,5 +1,7 @@
 *.js
 !jest.config.js
+# CloudFront Function source, which CDK reads as a file
+!functions/*.js
 *.d.ts
 node_modules
 
