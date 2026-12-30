@@ -7,6 +7,7 @@
  *
  *   <out>/<version>/manifest.json            framework version, package versions, coverage
  *   <out>/<version>/packages/<slug>.json     namespaces and the elements in them
+ *   <out>/<version>/search/<slug>.json       one entry per namespace, element and member
  *   <out>/<version>/elements/<Fqcn>.json     one file per class, interface, trait and enum
  *
  * Usage:
@@ -134,6 +135,7 @@ function main(array $argv): void {
         $elements = $perPackage[$entry['slug']];
         $entry['coverage'] = coverage($elementsByName, array_keys($elements));
         writeJson($target . "/packages/{$entry['slug']}.json", packageIndex($entry, $elementsByName, array_keys($elements)));
+        writeJson($target . "/search/{$entry['slug']}.json", searchEntries($entry, $elementsByName, array_keys($elements)));
     }
     unset($entry);
 
@@ -485,6 +487,50 @@ function packageIndex(array $entry, array $elements, array $names): array {
         'version' => $entry['version'],
         'namespaces' => $list,
     ];
+}
+
+/**
+ * The search index of a package. `kind` is namespace, class, interface, trait, enum,
+ * method, property, constant or case. For a namespace, `parent` is the namespace
+ * above it. For an element it is its namespace, and for a member it is the element.
+ *
+ * @return list<array{kind: string, name: string, parent: string, summary: string, deprecated: bool}>
+ */
+function searchEntries(array $entry, array $elements, array $names): array {
+    $root = $entry['namespace'];
+    $entries = [];
+    $namespaces = [];
+    $add = function (string $kind, string $name, string $parent, string $summary, bool $deprecated) use (&$entries) {
+        $entries[] = [
+            'kind' => $kind,
+            'name' => $name,
+            'parent' => $parent,
+            'summary' => mb_strimwidth(trim((string) preg_replace('/\s+/', ' ', $summary)), 0, 100, '…'),
+            'deprecated' => $deprecated,
+        ];
+    };
+
+    foreach ($names as $name) {
+        $el = $elements[$name];
+        // The namespace and the ones above it, down to the root of the package.
+        for ($ns = $el['namespace']; $ns !== '' && str_starts_with($ns, $root); $ns = substr($ns, 0, (int) strrpos($ns, '\\'))) {
+            $namespaces[$ns] = true;
+            if ($ns === $root) {
+                break;
+            }
+        }
+        $add($el['kind'], $el['shortName'], $el['namespace'], $el['summary'], $el['deprecated'] !== null);
+        foreach (['cases' => 'case', 'constants' => 'constant', 'properties' => 'property', 'methods' => 'method'] as $group => $kind) {
+            foreach ($el[$group] ?? [] as $m) {
+                $add($kind, $m['name'], $el['name'], $m['summary'], $m['deprecated'] !== null);
+            }
+        }
+    }
+    foreach (array_keys($namespaces) as $ns) {
+        $cut = strrpos($ns, '\\');
+        $add('namespace', $cut === false ? $ns : substr($ns, $cut + 1), $cut === false ? '' : substr($ns, 0, $cut), '', false);
+    }
+    return $entries;
 }
 
 function coverage(array $elements, array $names): array {

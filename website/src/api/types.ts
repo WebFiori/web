@@ -146,3 +146,15 @@ export interface ApiElement extends ApiDoc {
   properties: ApiProperty[]
   methods: ApiMethod[]
 }
+
+export type ApiSearchKind = ApiElementKind | 'namespace' | 'method' | 'property' | 'constant' | 'case'
+
+/** One entry of a package's search index. */
+export interface ApiSearchEntry {
+  kind: ApiSearchKind
+  name: string
+  /** The namespace above a namespace or element, or the element that holds a member. */
+  parent: string
+  summary: string
+  deprecated: boolean
+}

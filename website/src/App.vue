@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useTheme } from 'vuetify'
 import { useRoute, useRouter } from 'vue-router'
 import docs from 'virtual:docs'
+import ApiSearch from './components/api/ApiSearch.vue'
 import CookieConsent from './components/CookieConsent.vue'
 
 const theme = useTheme()
@@ -14,6 +15,7 @@ const searchQuery = ref('')
 const searchFieldRef = ref<any>(null)
 
 const isDocsRoute = computed(() => route.path.startsWith('/docs'))
+const isApiRoute = computed(() => route.path.startsWith('/api'))
 
 function onKeydown(e: KeyboardEvent) {
   if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
@@ -90,6 +92,9 @@ const navItems = [
             {{ item.title }}
           </v-btn>
         </div>
+
+        <!-- API search -->
+        <ApiSearch v-if="isApiRoute" />
 
         <!-- Docs search -->
         <div v-if="isDocsRoute" style="position: relative;">
