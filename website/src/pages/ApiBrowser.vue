@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { loadElement, loadManifest, namespaceToPath } from '../api/data'
 import { namePath } from '../api/group'
 import { setHead } from '../api/head'
+import { loadAncestors } from '../api/inherit'
 import { pathToName, resolvePath, type Resolved } from '../api/resolve'
 import type { ApiElement, ApiManifest } from '../api/types'
 import ApiElementView from '../components/api/ApiElement.vue'
@@ -19,6 +20,7 @@ const path = computed(() => String(route.params.path))
 const manifest = shallowRef<ApiManifest | null>(null)
 const found = shallowRef<Found | null>(null)
 const element = shallowRef<ApiElement | null>(null)
+const ancestors = shallowRef<ApiElement[]>([])
 const missing = ref(false)
 const loading = ref(false)
 const mobileNavOpen = ref(false)
@@ -89,6 +91,7 @@ async function load() {
     const m = await loadManifest(version.value)
     const r = await resolvePath(version.value, m, path.value)
     const el = r.type === 'element' ? await loadElement(version.value, pathToName(path.value)) : null
+    const parents = el ? await loadAncestors(version.value, el) : []
     if (mine !== token) return
     manifest.value = m
     if (r.type === 'notfound') {
@@ -104,6 +107,7 @@ async function load() {
     } else {
       found.value = r
       element.value = el
+      ancestors.value = parents
       missing.value = false
       applyHead(r, el)
       await nextTick()
@@ -158,7 +162,7 @@ watch(path, () => { mobileNavOpen.value = false })
 
       <v-col cols="12" :md="found.type === 'element' ? 7 : 9">
         <v-breadcrumbs :items="crumbs" density="compact" class="px-0 pt-0" />
-        <ApiElementView v-if="found.type === 'element' && element" :version="version" :element="element" :roots="roots" />
+        <ApiElementView v-if="found.type === 'element' && element" :version="version" :element="element" :ancestors="ancestors" :roots="roots" />
         <ApiNamespace v-else-if="found.type === 'namespace'" :version="version" :pkg="found.pkg" :node="found.node" />
       </v-col>
 

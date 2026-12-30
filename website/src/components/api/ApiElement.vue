@@ -7,6 +7,7 @@ import 'prismjs/components/prism-bash'
 import 'prismjs/components/prism-json'
 import 'prismjs/components/prism-php'
 import { namePath } from '../../api/group'
+import { inheritedGroups } from '../../api/inherit'
 import { renderMarkdown } from '../../api/markdown'
 import type { ApiAttribute, ApiDoc, ApiElement, ApiMethod, ApiRef } from '../../api/types'
 import ApiType from './ApiType.vue'
@@ -14,11 +15,14 @@ import ApiType from './ApiType.vue'
 const props = defineProps<{
   version: string
   element: ApiElement
+  /** The traits and parents of the element, the closest first. */
+  ancestors: ApiElement[]
   roots: string[]
 }>()
 
 const base = computed(() => `/api/${props.version}`)
 const root = ref<HTMLElement>()
+const inherited = computed(() => inheritedGroups(props.element, props.ancestors))
 
 function highlight() {
   nextTick(() => { if (root.value) Prism.highlightAllUnder(root.value) })
@@ -173,10 +177,37 @@ function docHtml(d: ApiDoc): string {
         </div>
       </div>
     </section>
+
+    <section v-if="inherited.length" class="mb-6">
+      <h2 class="text-h5 font-weight-bold mb-2">Inherited members</h2>
+      <div v-for="g in inherited" :key="g.from.name" class="api-member">
+        <div class="text-body-2 mb-1">
+          From <router-link :to="link(g.from.name)" class="api-type-link api-mono" :title="g.from.name">{{ g.from.shortName }}</router-link>
+          <span class="text-medium-emphasis"> ({{ g.from.kind }})</span>
+        </div>
+        <template v-for="group in [
+          { label: 'Methods', prefix: 'method', items: g.methods },
+          { label: 'Properties', prefix: 'property', items: g.properties },
+          { label: 'Constants', prefix: 'constant', items: g.constants },
+        ]" :key="group.label">
+          <div v-if="group.items.length" class="api-inherited-list text-body-2">
+            <span class="text-medium-emphasis mr-1">{{ group.label }}</span>
+            <router-link
+              v-for="m in group.items"
+              :key="m.name"
+              :to="`${link(g.from.name)}#${group.prefix}-${m.name}`"
+              :title="m.summary"
+              class="api-type-link api-mono"
+            >{{ m.name }}</router-link>
+          </div>
+        </template>
+      </div>
+    </section>
   </div>
 </template>
 
 <style>
+.api-inherited-list { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 4px; }
 .api-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .api-desc > :last-child { margin-bottom: 0; }
 .api-member { padding: 12px 0; border-top: 1px solid rgba(128, 128, 128, 0.2); scroll-margin-top: 80px; }
