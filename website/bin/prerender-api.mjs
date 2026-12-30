@@ -62,8 +62,12 @@ function writeFile(file, content) {
 // Loading the data of a version
 // ---------------------------------------------------------------------------
 
-function loadVersion(version) {
-  const dir = path.join(dist, 'api-data', version)
+/**
+ * Loads the data of one key: a version (`latest`) or an add-on (`addons/ai/latest`).
+ * The key is also the path of its pages below /api.
+ */
+function loadVersion(key) {
+  const dir = path.join(dist, 'api-data', ...key.split('/'))
   const manifest = readJson(path.join(dir, 'manifest.json'))
   const packages = []
   const elements = new Map()
@@ -79,7 +83,8 @@ function loadVersion(version) {
       }
     }
   }
-  return { version, manifest, packages, elements, roots: manifest.packages.map(p => p.namespace) }
+  const base = `/api/${key}`
+  return { key, base, manifest, packages, elements, roots: manifest.packages.map(p => ({ namespace: p.namespace, base })) }
 }
 
 /** The namespace tree of a package, with the namespaces between the root and the ones that hold elements. */
@@ -124,9 +129,9 @@ function typeHtml(type, ctx) {
     out += esc(type.slice(last, m.index))
     const full = m[0].replace(/^\\/, '')
     const short = full.slice(full.lastIndexOf('\\') + 1)
-    const owned = full.includes('\\') && ctx.roots.some(r => full === r || full.startsWith(r + '\\'))
-    out += owned
-      ? `<a href="/api/${ctx.version}/${namePath(full)}" title="${esc(full)}">${esc(short)}</a>`
+    const owner = full.includes('\\') ? ctx.roots.find(r => full === r.namespace || full.startsWith(r.namespace + '\\')) : undefined
+    out += owner
+      ? `<a href="${owner.base}/${namePath(full)}" title="${esc(full)}">${esc(short)}</a>`
       : esc(short)
     last = m.index + m[0].length
   }
@@ -181,7 +186,7 @@ function elementBody(el, ctx) {
   const link = (name) => {
     const documented = ctx.elements.has(name)
     const short = name.slice(name.lastIndexOf('\\') + 1)
-    return documented ? `<a href="/api/${ctx.version}/${namePath(name)}" title="${esc(name)}">${esc(short)}</a>` : esc(short)
+    return documented ? `<a href="${ctx.base}/${namePath(name)}" title="${esc(name)}">${esc(short)}</a>` : esc(short)
   }
   const flags = [el.abstract ? 'abstract' : '', el.final ? 'final' : '', el.readonly ? 'readonly' : '', el.kind].filter(Boolean).join(' ')
 
@@ -215,9 +220,9 @@ function namespaceBody(node, pkg, ctx) {
   const order = ['Classes', 'Exceptions', 'Interfaces', 'Traits', 'Enums']
   return `<h1>${esc(node.name)}</h1>
 ${isRoot ? `<p>${esc(pkg.name)} ${esc(pkg.version)}</p>${info ? `<p>${esc(info.description)}</p>` : ''}<pre><code>composer require ${esc(pkg.composer)}</code></pre>` : ''}
-${node.children.length ? `<section><h2>Namespaces</h2><ul>${node.children.map(c => `<li><a href="/api/${ctx.version}/${namePath(c.name)}">${esc(c.name)}</a></li>`).join('')}</ul></section>` : ''}
+${node.children.length ? `<section><h2>Namespaces</h2><ul>${node.children.map(c => `<li><a href="${ctx.base}/${namePath(c.name)}">${esc(c.name)}</a></li>`).join('')}</ul></section>` : ''}
 ${order.filter(t => groups.has(t)).map(t => `<section><h2>${t}</h2><ul>${groups.get(t).map(e =>
-    `<li><a href="/api/${ctx.version}/${namePath(node.name)}/${esc(e.name)}">${esc(e.name)}</a>${e.summary ? ' ' + esc(e.summary) : ''}</li>`).join('')}</ul></section>`).join('')}`
+    `<li><a href="${ctx.base}/${namePath(node.name)}/${esc(e.name)}">${esc(e.name)}</a>${e.summary ? ' ' + esc(e.summary) : ''}</li>`).join('')}</ul></section>`).join('')}`
 }
 
 function indexBody(ctx) {
@@ -229,10 +234,27 @@ function indexBody(ctx) {
     if (!groups.has(info.group)) groups.set(info.group, [])
     groups.get(info.group).push({ info, built })
   }
-  return `<h1>API Reference${m.frameworkVersion ? ` for WebFiori ${esc(m.frameworkVersion)}` : ''}</h1>
-<p>Classes, interfaces and methods of the framework and its standard libraries, as shipped with this release.</p>
+  const addon = !m.frameworkVersion ? m.packages[0] : null
+  const heading = m.frameworkVersion
+    ? `API Reference for WebFiori ${esc(m.frameworkVersion)}`
+    : addon ? `API Reference for WebFiori ${esc(addon.name)} ${esc(addon.version)}` : 'API Reference'
+  const intro = addon
+    ? 'An optional library with its own release cycle. It is not part of a framework release.'
+    : 'Classes, interfaces and methods of the framework and its standard libraries, as shipped with this release.'
+  return `<h1>${heading}</h1>
+<p>${intro}</p>
 ${[...groups].map(([group, items]) => `<section><h2>${esc(group)}</h2><ul>${items.map(({ info, built }) =>
-    `<li><a href="/api/${ctx.version}/${namePath(info.namespace)}">${esc(info.name)}</a> ${esc(built.version)} <code>${esc(info.namespace)}</code> ${esc(info.description)}</li>`).join('')}</ul></section>`).join('')}`
+    `<li><a href="${ctx.base}/${namePath(info.namespace)}">${esc(info.name)}</a> ${esc(built.version)} <code>${esc(info.namespace)}</code> ${esc(info.description)}</li>`).join('')}</ul></section>`).join('')}`
+}
+
+function addonsBody(contexts) {
+  return `<h1>Add-on libraries</h1>
+<p>Optional libraries with their own release cycle. They are not part of a framework release.</p>
+<ul>${contexts.map((ctx) => {
+    const pkg = ctx.manifest.packages[0]
+    const info = catalog.find(p => p.slug === pkg.slug)
+    return `<li><a href="${ctx.base}">${esc(pkg.name)}</a> ${esc(pkg.version)} <code>${esc(pkg.namespace)}</code> ${esc(info?.description ?? '')}</li>`
+  }).join('')}</ul>`
 }
 
 // ---------------------------------------------------------------------------
@@ -279,6 +301,20 @@ function renderPage(template, page) {
 // Main
 // ---------------------------------------------------------------------------
 
+/** The keys that have data: versions of the framework, and add-ons (`addons/<slug>/<version>`). */
+function discoverKeys(dataRoot) {
+  const has = (...parts) => fs.existsSync(path.join(dataRoot, ...parts, 'manifest.json'))
+  const dirs = (...parts) => {
+    const dir = path.join(dataRoot, ...parts)
+    return fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name) : []
+  }
+  const keys = dirs().filter(v => v !== 'addons' && has(v))
+  for (const slug of dirs('addons')) {
+    for (const v of dirs('addons', slug)) if (has('addons', slug, v)) keys.push(`addons/${slug}/${v}`)
+  }
+  return keys
+}
+
 function main() {
   const dataRoot = path.join(dist, 'api-data')
   const templateFile = path.join(dist, 'index.html')
@@ -291,60 +327,85 @@ function main() {
     if (!template.includes(needle)) throw new Error(`dist/index.html has no ${needle}`)
   }
 
-  const versions = fs.readdirSync(dataRoot).filter(v => fs.existsSync(path.join(dataRoot, v, 'manifest.json')))
+  const keys = discoverKeys(dataRoot)
+  const contexts = keys.map(loadVersion)
+  // The types of an add-on link to the standard libraries of `latest`.
+  const standard = contexts.find(c => c.key === 'latest')
+  for (const ctx of contexts) {
+    if (ctx.key.startsWith('addons/') && standard) ctx.roots.push(...standard.roots)
+  }
+
   const urls = []
   let count = 0
+  const write = (page, lastmod, priority) => {
+    writeFile(path.join(dist, page.path.replace(/^\//, ''), 'index.html'), renderPage(template, page))
+    urls.push({ loc: SITE_URL + page.path, lastmod, priority })
+    count++
+  }
 
-  for (const version of versions) {
-    const ctx = loadVersion(version)
+  for (const ctx of contexts) {
     const m = ctx.manifest
+    const isAddon = ctx.key.startsWith('addons/')
     const fallbackDate = (m.generatedAt ?? '').slice(0, 10)
-    const write = (page, lastmod, priority) => {
-      writeFile(path.join(dist, page.path.replace(/^\//, ''), 'index.html'), renderPage(template, page))
-      urls.push({ loc: SITE_URL + page.path, lastmod: lastmod || fallbackDate, priority })
-      count++
-    }
-    const apiCrumb = { title: 'API', path: `/api/${version}` }
+    const addon = isAddon ? m.packages[0] : null
+    // The first crumbs of every page, as in the breadcrumbs of src/pages/ApiBrowser.vue.
+    const lead = isAddon
+      ? [{ title: 'API', path: '/api/latest' }, { title: 'Add-ons', path: '/api/addons' }]
+      : [{ title: 'API', path: ctx.base }]
 
     write({
-      path: `/api/${version}`,
-      title: `API Reference | WebFiori ${m.releaseLine ?? ''}`.trim(),
-      description: `Classes, interfaces and methods of the WebFiori framework ${m.frameworkVersion ?? ''} and its standard libraries.`.replace(/\s+/g, ' '),
-      crumbs: [apiCrumb],
+      path: ctx.base,
+      title: addon ? `API Reference | WebFiori ${addon.name} ${m.releaseLine ?? ''}`.trim() : `API Reference | WebFiori ${m.releaseLine ?? ''}`.trim(),
+      description: addon
+        ? `Classes, interfaces and methods of the WebFiori ${addon.name} library ${addon.version}.`
+        : `Classes, interfaces and methods of the WebFiori framework ${m.frameworkVersion ?? ''} and its standard libraries.`.replace(/\s+/g, ' '),
+      crumbs: isAddon ? [...lead, { title: addon.name, path: ctx.base }] : lead,
       body: indexBody(ctx),
-    }, fallbackDate, '0.8')
+    }, addon?.released || fallbackDate, '0.8')
 
     for (const { pkg, tree } of ctx.packages) {
-      const rootCrumb = { title: pkg.name, path: `/api/${version}/${namePath(pkg.namespace)}` }
+      const rootCrumb = { title: pkg.name, path: `${ctx.base}/${namePath(pkg.namespace)}` }
       for (const node of walk(tree)) {
-        const crumbs = [apiCrumb, rootCrumb]
-        if (node.name !== pkg.namespace) crumbs.push({ title: node.name, path: `/api/${version}/${namePath(node.name)}` })
+        const crumbs = [...lead, rootCrumb]
+        if (node.name !== pkg.namespace) crumbs.push({ title: node.name, path: `${ctx.base}/${namePath(node.name)}` })
         write({
-          path: `/api/${version}/${namePath(node.name)}`,
+          path: `${ctx.base}/${namePath(node.name)}`,
           title: `${node.name} | ${pkg.name} | WebFiori API`,
           description: clip(`Classes and interfaces in the ${node.name} namespace of the WebFiori ${pkg.name} library, version ${pkg.version}.`),
           crumbs,
           body: namespaceBody(node, pkg, ctx),
-        }, pkg.released, '0.6')
+        }, pkg.released || fallbackDate, '0.6')
       }
     }
 
     for (const [name, { pkg, data: el }] of ctx.elements) {
-      const crumbs = [apiCrumb, { title: pkg.name, path: `/api/${version}/${namePath(pkg.namespace)}` }]
-      if (el.namespace !== pkg.namespace) crumbs.push({ title: el.namespace, path: `/api/${version}/${namePath(el.namespace)}` })
-      crumbs.push({ title: el.shortName, path: `/api/${version}/${namePath(name)}` })
+      const crumbs = [...lead, { title: pkg.name, path: `${ctx.base}/${namePath(pkg.namespace)}` }]
+      if (el.namespace !== pkg.namespace) crumbs.push({ title: el.namespace, path: `${ctx.base}/${namePath(el.namespace)}` })
+      crumbs.push({ title: el.shortName, path: `${ctx.base}/${namePath(name)}` })
       write({
-        path: `/api/${version}/${namePath(name)}`,
+        path: `${ctx.base}/${namePath(name)}`,
         title: `${el.shortName} | ${el.namespace} | WebFiori API`,
         description: clip(el.summary || `The ${el.shortName} ${el.kind} of the ${pkg.name} library (${el.namespace}).`),
         crumbs,
         body: elementBody(el, ctx),
-      }, pkg.released, '0.5')
+      }, pkg.released || fallbackDate, '0.5')
     }
   }
 
+  // The list of add-ons, which is what the page /api/addons shows (their `latest`).
+  const latestAddons = contexts.filter(c => /^addons\/[^/]+\/latest$/.test(c.key))
+  if (latestAddons.length) {
+    write({
+      path: '/api/addons',
+      title: 'Add-on libraries | WebFiori API Reference',
+      description: 'API reference of the optional WebFiori libraries, which have their own release cycle and are not part of a framework release.',
+      crumbs: [{ title: 'API', path: '/api/latest' }, { title: 'Add-ons', path: '/api/addons' }],
+      body: addonsBody(latestAddons),
+    }, (latestAddons[0].manifest.generatedAt ?? '').slice(0, 10), '0.7')
+  }
+
   writeSitemaps(urls)
-  console.log(`✓ prerendered ${count} API pages for ${versions.length} version(s)`)
+  console.log(`✓ prerendered ${count} API pages for ${keys.length} data set(s)`)
 }
 
 function writeSitemaps(urls) {

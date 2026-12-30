@@ -9,7 +9,7 @@ import 'prismjs/components/prism-php'
 import { namePath } from '../../api/group'
 import { inheritedGroups } from '../../api/inherit'
 import { renderMarkdown } from '../../api/markdown'
-import type { ApiAttribute, ApiDoc, ApiElement, ApiMethod, ApiRef } from '../../api/types'
+import type { ApiAttribute, ApiDoc, ApiElement, ApiMethod, ApiRef, ApiRoot } from '../../api/types'
 import ApiType from './ApiType.vue'
 
 const props = defineProps<{
@@ -17,7 +17,7 @@ const props = defineProps<{
   element: ApiElement
   /** The traits and parents of the element, the closest first. */
   ancestors: ApiElement[]
-  roots: string[]
+  roots: ApiRoot[]
 }>()
 
 const base = computed(() => `/api/${props.version}`)
@@ -142,7 +142,7 @@ function docHtml(d: ApiDoc): string {
       <div v-for="p in element.properties" :id="`property-${p.name}`" :key="p.name" class="api-member">
         <div class="api-mono api-sig">
           <span class="api-mod">{{ [p.visibility, p.static ? 'static' : '', p.readonly ? 'readonly' : ''].filter(Boolean).join(' ') }}</span>
-          <template v-if="p.type">{{ ' ' }}<ApiType :type="p.type" :version="version" :roots="roots" /></template>
+          <template v-if="p.type">{{ ' ' }}<ApiType :type="p.type" :roots="roots" /></template>
           <span class="font-weight-bold"> ${{ p.name }}</span><span v-if="p.default !== null"> = {{ p.default }}</span>
         </div>
         <div v-for="a in p.attributes" :key="a.name" class="api-mono text-caption">{{ attributeText(a) }}</div>
@@ -155,7 +155,7 @@ function docHtml(d: ApiDoc): string {
       <h2 class="text-h5 font-weight-bold mb-2">Methods</h2>
       <div v-for="m in element.methods" :id="`method-${m.name}`" :key="m.name" class="api-member">
         <div class="api-mono api-sig">
-          <span class="api-mod">{{ modifiers(m).join(' ') }} function </span><span class="font-weight-bold">{{ m.name }}</span>(<template v-for="(p, i) in m.params" :key="p.name"><ApiType :type="p.type" :version="version" :roots="roots" /><template v-if="p.type">{{ ' ' }}</template>{{ p.byReference ? '&' : '' }}{{ p.variadic ? '...' : '' }}${{ p.name }}<template v-if="p.default !== null"> = {{ p.default }}</template><template v-if="i < m.params.length - 1">, </template></template>)<template v-if="m.returnType">: <ApiType :type="m.returnType" :version="version" :roots="roots" /></template>
+          <span class="api-mod">{{ modifiers(m).join(' ') }} function </span><span class="font-weight-bold">{{ m.name }}</span>(<template v-for="(p, i) in m.params" :key="p.name"><ApiType :type="p.type" :roots="roots" /><template v-if="p.type">{{ ' ' }}</template>{{ p.byReference ? '&' : '' }}{{ p.variadic ? '...' : '' }}${{ p.name }}<template v-if="p.default !== null"> = {{ p.default }}</template><template v-if="i < m.params.length - 1">, </template></template>)<template v-if="m.returnType">: <ApiType :type="m.returnType" :roots="roots" /></template>
         </div>
         <div v-for="a in m.attributes" :key="a.name" class="api-mono text-caption">{{ attributeText(a) }}</div>
         <v-chip v-if="m.deprecated" size="x-small" color="warning" variant="tonal" class="mt-1">Deprecated</v-chip>
@@ -173,7 +173,7 @@ function docHtml(d: ApiDoc): string {
         </v-table>
         <div v-if="m.returnDescription" class="text-body-2"><span class="font-weight-medium">Returns</span> {{ m.returnDescription }}</div>
         <div v-for="(t, i) in m.throws" :key="i" class="text-body-2">
-          <span class="font-weight-medium">Throws</span> <ApiType :type="t.type" :version="version" :roots="roots" /> {{ t.description }}
+          <span class="font-weight-medium">Throws</span> <ApiType :type="t.type" :roots="roots" /> {{ t.description }}
         </div>
       </div>
     </section>

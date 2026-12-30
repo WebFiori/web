@@ -3,7 +3,17 @@ import type { ApiElement, ApiManifest, ApiPackageIndex } from './types'
 const DATA_ROOT = '/api-data'
 
 // The version comes from the URL, so it is checked before it becomes part of a path.
-const VERSION_PATTERN = /^[A-Za-z0-9._-]+$/
+// It is `latest`, a release line, or the same for an add-on: `addons/<slug>/<version>`.
+const VERSION_PATTERN = /^(?:addons\/[a-z0-9-]+\/)?[A-Za-z0-9][A-Za-z0-9._-]*$/
+
+/**
+ * The key of the data a route shows, which is also the path below /api and /api-data:
+ * `latest` for the framework and its libraries, `addons/<slug>/latest` for an add-on.
+ */
+export function apiKey(params: Record<string, unknown>): string {
+  const version = String(params.version ?? 'latest')
+  return params.slug ? `addons/${String(params.slug)}/${version}` : version
+}
 
 const SLUG_PATTERN = /^[a-z0-9-]+$/
 const NAME_SEGMENT = /^[A-Za-z_][A-Za-z0-9_]*$/

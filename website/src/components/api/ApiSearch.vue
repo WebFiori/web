@@ -2,12 +2,13 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
+import { apiKey } from '../../api/data'
 import { entryTitle, loadSearchIndex, searchEntries, type SearchHit } from '../../api/search'
 import type { ApiSearchEntry, ApiSearchKind } from '../../api/types'
 
 const route = useRoute()
 const router = useRouter()
-const version = computed(() => String(route.params.version ?? 'latest'))
+const version = computed(() => apiKey(route.params))
 
 const field = ref<any>(null)
 const query = ref('')

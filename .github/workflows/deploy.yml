@@ -63,6 +63,20 @@ jobs:
         working-directory: website
         run: php -d memory_limit=1G bin/build-api.php --source=.api-source
 
+      # Add-ons have their own release cycle. Each is installed apart, in the latest
+      # stable version, and built into a folder of its own.
+      - name: Build the add-on data
+        working-directory: website
+        run: |
+          for slug in $(jq -r '.[] | select(.kind == "addon") | .slug' src/data/packages.json); do
+            package=$(jq -r --arg s "$slug" '.[] | select(.slug == $s) | .composer' src/data/packages.json)
+            mkdir -p ".api-source-$slug"
+            composer --working-dir=".api-source-$slug" require "$package" \
+              --no-interaction --no-progress --no-scripts --no-plugins
+            php -d memory_limit=1G bin/build-api.php --source=".api-source-$slug" --only="$slug" \
+              --out="public/api-data/addons/$slug"
+          done
+
       # The deploy replaces the whole bucket, so a build without API data would remove
       # the live API pages. Stop here instead.
       - name: Check the API reference data
@@ -70,6 +84,9 @@ jobs:
         run: |
           jq -e '.frameworkVersion != null and (.packages | length) >= 10 and ([.packages[].elements] | add) >= 300' \
             public/api-data/latest/manifest.json
+          for slug in $(jq -r '.[] | select(.kind == "addon") | .slug' src/data/packages.json); do
+            jq -e '(.packages | length) == 1 and .packages[0].elements >= 1' "public/api-data/addons/$slug/latest/manifest.json"
+          done
           jq -r '"API reference: framework \(.frameworkVersion), \(.packages | length) packages, \([.packages[].elements] | add) elements"' \
             public/api-data/latest/manifest.json
 
@@ -84,6 +101,7 @@ jobs:
         run: |
           test -f dist/api/latest/index.html
           test -f dist/api/latest/WebFiori/Http/Request/index.html
+          test -f dist/api/addons/index.html
           test -f dist/sitemap-api.xml
           grep -q 'sitemap-api.xml' dist/sitemap.xml
           echo "Prerendered $(find dist/api -name index.html | wc -l) API pages"

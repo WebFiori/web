@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import Home from './pages/Home.vue'
 import Features from './pages/Features.vue'
 import GettingStarted from './pages/GettingStarted.vue'
@@ -10,7 +10,7 @@ import V3Release from './pages/V3Release.vue'
 import Blog from './pages/Blog.vue'
 import BlogPost from './pages/BlogPost.vue'
 
-const routes = [
+const routes: RouteRecordRaw[] = [
   { path: '/', component: Home },
   { path: '/v3', component: V3Release },
   { path: '/features', component: Features },
@@ -21,6 +21,10 @@ const routes = [
   { path: '/blog/:slug', component: BlogPost },
   { path: '/libraries', component: Libraries },
   { path: '/api', redirect: '/api/latest' },
+  { path: '/api/addons', component: () => import('./pages/ApiAddons.vue') },
+  { path: '/api/addons/:slug', redirect: to => `/api/addons/${String(to.params.slug)}/latest` },
+  { path: '/api/addons/:slug/:version', component: () => import('./pages/ApiIndex.vue') },
+  { path: '/api/addons/:slug/:version/:path(.+)', component: () => import('./pages/ApiBrowser.vue') },
   { path: '/api/:version', component: () => import('./pages/ApiIndex.vue') },
   { path: '/api/:version/:path(.+)', component: () => import('./pages/ApiBrowser.vue') },
   { path: '/contributing', component: Contributing },

@@ -37,7 +37,7 @@ function selectPackage(slug: string) {
 
 <template>
   <v-card variant="outlined" class="sticky-sidebar">
-    <div class="pa-3">
+    <div v-if="packages.length > 1" class="pa-3">
       <v-select
         :model-value="pkg.slug"
         :items="packages"

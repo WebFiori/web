@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { loadElement, loadManifest, namespaceToPath } from '../api/data'
+import { apiKey, loadElement, loadManifest, namespaceToPath } from '../api/data'
 import { namePath } from '../api/group'
 import { setHead } from '../api/head'
 import { loadAncestors } from '../api/inherit'
 import { pathToName, resolvePath, type Resolved } from '../api/resolve'
-import type { ApiElement, ApiManifest } from '../api/types'
+import type { ApiElement, ApiManifest, ApiRoot } from '../api/types'
 import ApiElementView from '../components/api/ApiElement.vue'
 import ApiNamespace from '../components/api/ApiNamespace.vue'
 import ApiSidebar from '../components/api/ApiSidebar.vue'
@@ -14,7 +14,8 @@ import ApiSidebar from '../components/api/ApiSidebar.vue'
 type Found = Exclude<Resolved, { type: 'notfound' }>
 
 const route = useRoute()
-const version = computed(() => String(route.params.version))
+const version = computed(() => apiKey(route.params))
+const isAddon = computed(() => Boolean(route.params.slug))
 const path = computed(() => String(route.params.path))
 
 const manifest = shallowRef<ApiManifest | null>(null)
@@ -26,14 +27,22 @@ const loading = ref(false)
 const mobileNavOpen = ref(false)
 let token = 0
 
-const roots = computed(() => manifest.value?.packages.map(p => p.namespace) ?? [])
+// Types are linked to the packages of this page, and for an add-on also to the
+// standard libraries, which its signatures refer to.
+const standardRoots = shallowRef<ApiRoot[]>([])
+const roots = computed<ApiRoot[]>(() => [
+  ...(manifest.value?.packages.map(p => ({ namespace: p.namespace, base: `/api/${version.value}` })) ?? []),
+  ...(isAddon.value ? standardRoots.value : []),
+])
 
 const crumbs = computed(() => {
   const f = found.value
   if (!f) return []
   const v = version.value
   const items = [
-    { title: 'API', to: `/api/${v}` },
+    ...(isAddon.value
+      ? [{ title: 'API', to: '/api/latest' }, { title: 'Add-ons', to: '/api/addons' }]
+      : [{ title: 'API', to: `/api/${v}` }]),
     { title: f.pkg.name, to: `/api/${v}/${namespaceToPath(f.pkg.namespace)}` },
   ]
   if (f.node.name !== f.pkg.namespace) {
@@ -89,6 +98,12 @@ async function load() {
   loading.value = true
   try {
     const m = await loadManifest(version.value)
+    if (isAddon.value && !standardRoots.value.length) {
+      try {
+        const standard = await loadManifest('latest')
+        standardRoots.value = standard.packages.map(p => ({ namespace: p.namespace, base: '/api/latest' }))
+      } catch { /* the types are then shown without links */ }
+    }
     const r = await resolvePath(version.value, m, path.value)
     const el = r.type === 'element' ? await loadElement(version.value, pathToName(path.value)) : null
     const parents = el ? await loadAncestors(version.value, el) : []

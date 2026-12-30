@@ -14,7 +14,12 @@
  *   composer --working-dir=.api-source require webfiori/framework:3.1.4
  *   composer --working-dir=bin install
  *   php bin/build-api.php [--source=.api-source] [--out=public/api-data]
- *                         [--version-dir=latest] [--only=http,ui]
+ *                         [--version-dir=latest] [--only=http,ui] [--catalog=<file>]
+ *
+ * An add-on has its own release cycle, so it is installed and built apart, into a
+ * folder of its own:
+ *   composer --working-dir=.api-source-ai require webfiori/ai
+ *   php bin/build-api.php --source=.api-source-ai --only=ai --out=public/api-data/addons/ai
  *
  * Paths are relative to the website folder. Packages of packages.json that are not
  * installed in the source folder are skipped, so add-ons can be installed apart.
@@ -50,7 +55,7 @@ define('SITE_ROOT', realpath(__DIR__ . '/..'));
 main($argv);
 
 function main(array $argv): void {
-    $opts = getopt('', ['source::', 'out::', 'version-dir::', 'only::']);
+    $opts = getopt('', ['source::', 'out::', 'version-dir::', 'only::', 'catalog::']);
     $source = resolvePath($opts['source'] ?? '.api-source');
     $out = resolvePath($opts['out'] ?? 'public/api-data');
     $versionDir = (string) ($opts['version-dir'] ?? 'latest');
@@ -62,7 +67,7 @@ function main(array $argv): void {
         fail("Invalid --version-dir: $versionDir");
     }
 
-    $catalog = readJson(SITE_ROOT . '/src/data/packages.json');
+    $catalog = readJson(isset($opts['catalog']) ? resolvePath((string) $opts['catalog']) : SITE_ROOT . '/src/data/packages.json');
     $installed = readInstalled($source);
     $target = $out . '/' . $versionDir;
 
@@ -143,7 +148,8 @@ function main(array $argv): void {
     $framework = array_values(array_filter($manifestPackages, fn($p) => $p['kind'] === 'framework'))[0] ?? null;
     writeJson($target . '/manifest.json', [
         'frameworkVersion' => $framework['version'] ?? null,
-        'releaseLine' => $framework ? releaseLine($framework['version']) : null,
+        // An add-on build has no framework, and its release line is the one of its package.
+        'releaseLine' => ($framework ?? $manifestPackages[0] ?? null) ? releaseLine(($framework ?? $manifestPackages[0])['version']) : null,
         'generatedAt' => gmdate('c'),
         'packages' => $manifestPackages,
     ]);

@@ -21,6 +21,12 @@ export interface ApiManifestPackage {
   coverage: ApiCoverage
 }
 
+/** A package namespace that types are linked to, and the page path its classes live under. */
+export interface ApiRoot {
+  namespace: string
+  base: string
+}
+
 export interface ApiManifest {
   frameworkVersion: string | null
   releaseLine: string | null
