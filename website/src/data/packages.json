@@ -1,0 +1,172 @@
+[
+  {
+    "slug": "framework",
+    "name": "Framework",
+    "composer": "webfiori/framework",
+    "repo": "WebFiori/framework",
+    "namespace": "WebFiori\\Framework",
+    "kind": "framework",
+    "group": "Core",
+    "description": "The WebFiori framework: routing, sessions, middleware, themes, configuration and command-line tooling."
+  },
+  {
+    "slug": "http",
+    "name": "HTTP",
+    "composer": "webfiori/http",
+    "repo": "WebFiori/http",
+    "namespace": "WebFiori\\Http",
+    "kind": "standard",
+    "group": "Core",
+    "description": "HTTP request/response handling and RESTful web service creation with data filtering and validation."
+  },
+  {
+    "slug": "container",
+    "name": "Container",
+    "composer": "webfiori/container",
+    "repo": "WebFiori/container",
+    "namespace": "WebFiori\\Container",
+    "kind": "standard",
+    "group": "Core",
+    "description": "A lightweight dependency injection container with auto-resolution."
+  },
+  {
+    "slug": "event",
+    "name": "Event",
+    "composer": "webfiori/event",
+    "repo": "WebFiori/event",
+    "namespace": "WebFiori\\Event",
+    "kind": "standard",
+    "group": "Core",
+    "description": "A lightweight event dispatcher."
+  },
+  {
+    "slug": "database",
+    "name": "Database",
+    "composer": "webfiori/database",
+    "repo": "WebFiori/database",
+    "namespace": "WebFiori\\Database",
+    "kind": "standard",
+    "group": "Data",
+    "description": "Database abstraction layer with schema and query building for MySQL and MSSQL."
+  },
+  {
+    "slug": "cache",
+    "name": "Cache",
+    "composer": "webfiori/cache",
+    "repo": "WebFiori/cache",
+    "namespace": "WebFiori\\Cache",
+    "kind": "standard",
+    "group": "Data",
+    "description": "Caching mechanisms for improved application response times."
+  },
+  {
+    "slug": "queue",
+    "name": "Queue",
+    "composer": "webfiori/queue",
+    "repo": "WebFiori/queue",
+    "namespace": "WebFiori\\Queue",
+    "kind": "standard",
+    "group": "Data",
+    "description": "A lightweight job queue with file-based storage."
+  },
+  {
+    "slug": "ui",
+    "name": "UI",
+    "composer": "webfiori/ui",
+    "repo": "WebFiori/ui",
+    "namespace": "WebFiori\\Ui",
+    "kind": "standard",
+    "group": "Output",
+    "description": "Object-oriented HTML/DOM manipulation library for building web pages in PHP."
+  },
+  {
+    "slug": "json",
+    "name": "JSON",
+    "composer": "webfiori/jsonx",
+    "repo": "WebFiori/json",
+    "namespace": "WebFiori\\Json",
+    "kind": "standard",
+    "group": "Output",
+    "description": "JSON data handling with custom serialization and formatting support."
+  },
+  {
+    "slug": "mail",
+    "name": "Mailer",
+    "composer": "webfiori/mailer",
+    "repo": "WebFiori/mail",
+    "namespace": "WebFiori\\Mail",
+    "kind": "standard",
+    "group": "Output",
+    "description": "SMTP email library for sending HTML emails with attachments."
+  },
+  {
+    "slug": "file",
+    "name": "File",
+    "composer": "webfiori/file",
+    "repo": "WebFiori/file",
+    "namespace": "WebFiori\\File",
+    "kind": "standard",
+    "group": "Output",
+    "description": "File handling utilities for reading, writing, and managing files."
+  },
+  {
+    "slug": "cli",
+    "name": "CLI",
+    "composer": "webfiori/cli",
+    "repo": "WebFiori/cli",
+    "namespace": "WebFiori\\Cli",
+    "kind": "standard",
+    "group": "Tooling",
+    "description": "Library for building interactive command-line applications in PHP."
+  },
+  {
+    "slug": "err",
+    "name": "Error Handler",
+    "composer": "webfiori/err",
+    "repo": "WebFiori/err",
+    "namespace": "WebFiori\\Error",
+    "kind": "standard",
+    "group": "Tooling",
+    "description": "Custom error and exception handling with structured error reporting."
+  },
+  {
+    "slug": "log",
+    "name": "Log",
+    "composer": "webfiori/log",
+    "repo": "WebFiori/log",
+    "namespace": "WebFiori\\Log",
+    "kind": "standard",
+    "group": "Tooling",
+    "description": "A lightweight structured logging library."
+  },
+  {
+    "slug": "collections",
+    "name": "Collections",
+    "composer": "webfiori/collections",
+    "repo": "WebFiori/collections",
+    "namespace": "WebFiori\\Collections",
+    "kind": "standard",
+    "group": "Utility",
+    "description": "Data structures including linked lists and stacks for PHP."
+  },
+  {
+    "slug": "oauth",
+    "name": "OAuth",
+    "composer": "webfiori/oauth",
+    "repo": "WebFiori/oauth",
+    "namespace": "WebFiori\\OAuth",
+    "kind": "addon",
+    "group": "Security",
+    "description": "OAuth2 client library for PHP."
+  },
+  {
+    "slug": "ai",
+    "name": "AI",
+    "composer": "webfiori/ai",
+    "repo": "WebFiori/ai",
+    "namespace": "WebFiori\\Ai",
+    "kind": "addon",
+    "group": "Add-on",
+    "description": "Provider-agnostic AI library. Chat completions, embeddings, image generation, tool calling and streaming across multiple providers."
+  }
+]
