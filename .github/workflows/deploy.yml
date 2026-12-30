@@ -4,8 +4,15 @@ on:
   push:
     branches: [main]
   repository_dispatch:
-    types: [docs-updated, blog-updated]
+    # api-updated: a framework or library release. Send it with
+    # gh api repos/WebFiori/web/dispatches -f event_type=api-updated
+    types: [docs-updated, blog-updated, api-updated]
   workflow_dispatch:
+    inputs:
+      framework_version:
+        description: 'Framework version the API reference documents (default: the latest stable release)'
+        required: false
+        default: ''
 
 permissions:
   id-token: write
@@ -32,11 +39,54 @@ jobs:
           mkdir -p website/blog-content
           cp /tmp/blog/posts/* website/blog-content/
 
+      # The API reference (ADR-0068). The framework is installed with Composer, and
+      # the libraries it requires are the ones that release resolves.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, fileinfo, openssl, json
+          tools: composer:v2
+          coverage: none
+
+      - name: Install the framework to document
+        working-directory: website
+        env:
+          FRAMEWORK_VERSION: ${{ inputs.framework_version }}
+        run: |
+          mkdir -p .api-source
+          # No scripts or plugins: the packages are only read, never run.
+          composer --working-dir=.api-source require "webfiori/framework${FRAMEWORK_VERSION:+:$FRAMEWORK_VERSION}" \
+            --no-interaction --no-progress --no-scripts --no-plugins
+          composer --working-dir=bin install --no-interaction --no-progress --no-scripts --no-plugins
+
+      - name: Build the API reference data
+        working-directory: website
+        run: php -d memory_limit=1G bin/build-api.php --source=.api-source
+
+      # The deploy replaces the whole bucket, so a build without API data would remove
+      # the live API pages. Stop here instead.
+      - name: Check the API reference data
+        working-directory: website
+        run: |
+          jq -e '.frameworkVersion != null and (.packages | length) >= 10 and ([.packages[].elements] | add) >= 300' \
+            public/api-data/latest/manifest.json
+          jq -r '"API reference: framework \(.frameworkVersion), \(.packages | length) packages, \([.packages[].elements] | add) elements"' \
+            public/api-data/latest/manifest.json
+
       - name: Install and build website
         working-directory: website
         run: |
           npm ci
           npm run build
+
+      - name: Check the prerendered API pages
+        working-directory: website
+        run: |
+          test -f dist/api/latest/index.html
+          test -f dist/api/latest/WebFiori/Http/Request/index.html
+          test -f dist/sitemap-api.xml
+          grep -q 'sitemap-api.xml' dist/sitemap.xml
+          echo "Prerendered $(find dist/api -name index.html | wc -l) API pages"
 
       - uses: actions/upload-artifact@v4
         with:
