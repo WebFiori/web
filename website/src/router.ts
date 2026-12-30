@@ -20,6 +20,8 @@ const routes = [
   { path: '/blog', component: Blog },
   { path: '/blog/:slug', component: BlogPost },
   { path: '/libraries', component: Libraries },
+  { path: '/api', redirect: '/api/latest' },
+  { path: '/api/:version', component: () => import('./pages/ApiIndex.vue') },
   { path: '/contributing', component: Contributing },
 ]
 
