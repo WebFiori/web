@@ -1,0 +1,13 @@
+{
+    "name": "webfiori/website-api-tools",
+    "description": "Build tools for the API reference of the WebFiori website (ADR-0068).",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.2",
+        "phpdocumentor/reflection": "^6.6"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

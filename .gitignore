@@ -3,3 +3,6 @@
 /website/dist
 *.Identifier
 /website/docs-content
+/website/bin/vendor
+/website/.api-source
+/website/public/api-data
