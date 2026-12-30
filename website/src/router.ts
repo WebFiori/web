@@ -22,13 +22,23 @@ const routes = [
   { path: '/libraries', component: Libraries },
   { path: '/api', redirect: '/api/latest' },
   { path: '/api/:version', component: () => import('./pages/ApiIndex.vue') },
+  { path: '/api/:version/:path(.+)', component: () => import('./pages/ApiBrowser.vue') },
   { path: '/contributing', component: Contributing },
 ]
 
 export default createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior(_to, _from, savedPosition) {
-    return savedPosition || { top: 0 }
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    // A link to an anchor of the same page scrolls to the anchor. On a new page the
+    // anchor may not be rendered yet, so such a page scrolls itself once it has loaded.
+    if (to.hash && to.path === from.path) {
+      let id = to.hash.slice(1)
+      try { id = decodeURIComponent(id) } catch { /* keep the raw value */ }
+      const el = document.getElementById(id)
+      if (el) return { el, top: 80 }
+    }
+    return { top: 0 }
   },
 })

@@ -5,6 +5,7 @@
     "license": "MIT",
     "require": {
         "php": ">=8.2",
+        "nikic/php-parser": "^5.0",
         "phpdocumentor/reflection": "^6.6"
     },
     "config": {

@@ -34,6 +34,9 @@ use phpDocumentor\Reflection\Php\Enum_;
 use phpDocumentor\Reflection\Php\Interface_;
 use phpDocumentor\Reflection\Php\ProjectFactory;
 use phpDocumentor\Reflection\Php\Trait_;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\NodeFinder;
+use PhpParser\ParserFactory;
 
 // phpdocumentor/reflection 6.6 raises deprecations of its own on PHP 8.4+. They are
 // not ours to fix and would bury the output.
@@ -99,7 +102,7 @@ function main(array $argv): void {
                 $file->getEnums()
             );
             foreach ($all as $element) {
-                $data = describeElement($element, $pkg['slug'], $relative);
+                $data = describeElement($element, $pkg['slug'], $relative, $file->getPath());
                 $elements[$data['name']] = $data;
             }
         }
@@ -198,7 +201,7 @@ function phpFiles(string $dir): array {
 // Describing elements
 // ---------------------------------------------------------------------------
 
-function describeElement(object $el, string $package, string $file): array {
+function describeElement(object $el, string $package, string $file, string $absolutePath): array {
     $name = fqn((string) $el->getFqsen());
     $kind = match (true) {
         $el instanceof Class_ => 'class',
@@ -283,13 +286,14 @@ function describeElement(object $el, string $package, string $file): array {
         if ((string) $m->getVisibility() === 'private') {
             continue;
         }
-        $data['methods'][] = describeMethod($m);
+        $data['methods'][] = describeMethod($m, $absolutePath);
     }
     return $data;
 }
 
-function describeMethod(object $m): array {
+function describeMethod(object $m, string $absolutePath): array {
     $doc = $m->getDocBlock();
+    $declared = declaredTypes($absolutePath)[$m->getName() . '@' . $m->getLocation()->getLineNumber()] ?? null;
     $paramTags = [];
     foreach ($doc?->getTagsByName('param') ?? [] as $tag) {
         if ($tag instanceof Param) {
@@ -299,9 +303,13 @@ function describeMethod(object $m): array {
     $params = [];
     foreach ($m->getArguments() as $a) {
         $tag = $paramTags[$a->getName()] ?? null;
+        $type = $a->getType() ? (string) $a->getType() : null;
+        if ($type === 'mixed' && $declared !== null && !($declared['params'][$a->getName()] ?? true)) {
+            $type = null; // not declared: the library reports `mixed` for it
+        }
         $params[] = [
             'name' => $a->getName(),
-            'type' => $a->getType() ? (string) $a->getType() : ($tag && $tag->getType() ? (string) $tag->getType() : null),
+            'type' => $type ?? ($tag && $tag->getType() ? (string) $tag->getType() : null),
             'default' => $a->getDefault() === null ? null : (string) $a->getDefault(),
             'variadic' => $a->isVariadic(),
             'byReference' => $a->isByReference(),
@@ -311,6 +319,9 @@ function describeMethod(object $m): array {
 
     $ret = firstTag($doc, Return_::class);
     $returnType = $m->getReturnType() ? (string) $m->getReturnType() : null;
+    if ($returnType === 'mixed' && $declared !== null && !$declared['return']) {
+        $returnType = null; // not declared: the library reports `mixed` for it
+    }
     // The native type is kept; the docblock type is shown only when it is the one given.
     $docReturn = $ret && $ret->getType() ? (string) $ret->getType() : null;
 
@@ -360,6 +371,39 @@ function docInfo(?DocBlock $doc): array {
         'deprecated' => $deprecated,
         'see' => $see,
     ];
+}
+
+/**
+ * Which return and parameter types a method declares in its source.
+ *
+ * phpdocumentor/reflection reports `mixed` for a type that is not declared, and
+ * cannot tell it from `: mixed` written in the code. The source is read again with
+ * php-parser to tell them apart. Keys are `<method name>@<start line>`.
+ *
+ * @return array<string, array{return: bool, params: array<string, bool>}>
+ */
+function declaredTypes(string $path): array {
+    static $cache = [];
+    if (isset($cache[$path])) {
+        return $cache[$path];
+    }
+    $result = [];
+    try {
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse((string) file_get_contents($path)) ?? [];
+        foreach ((new NodeFinder())->findInstanceOf($ast, ClassMethod::class) as $node) {
+            $params = [];
+            foreach ($node->params as $param) {
+                $params[(string) $param->var->name] = $param->type !== null;
+            }
+            $result[$node->name->toString() . '@' . $node->getStartLine()] = [
+                'return' => $node->returnType !== null,
+                'params' => $params,
+            ];
+        }
+    } catch (Throwable $e) {
+        warn("Cannot read the declared types of $path: " . $e->getMessage());
+    }
+    return $cache[$path] = $result;
 }
 
 function firstTag(?DocBlock $doc, string $class): ?object {
